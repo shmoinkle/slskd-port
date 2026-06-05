@@ -11,18 +11,18 @@ LICENSE=		AGPLv3
 LICENSE_FILE=	${WRKSRC}/LICENSE
 
 LIB_DEPENDS=	libbrotlidec.so:archivers/brotli \
-				libbrotlienc.so:archivers/brotli \
-				libgssapi_krb5.so:security/krb5 \
-				libinotify.so:devel/libinotify \
-				libunwind.so:devel/libunwind \
-				libicuuc.so:devel/icu
+			libbrotlienc.so:archivers/brotli \
+			libgssapi_krb5.so:security/krb5 \
+			libinotify.so:devel/libinotify \
+			libunwind.so:devel/libunwind \
+			libicuuc.so:devel/icu
 BUILD_DEPENDS=	dotnet>=9:lang/dotnet
 
 USES=			sqlite:3 ssl
 USE_RC_SUBR=	slskd
 
 EXTRACT_ONLY=	${DISTNAME}${EXTRACT_SUFX} \
-				slskd-${DISTVERSION}-linux-x64.zip
+			slskd-${DISTVERSION}-linux-x64.zip
 
 SUB_FILES=		pkg-message
 
@@ -31,8 +31,8 @@ GH_ACCOUNT=		slskd
 GH_PROJECT=		slskd
 GH_TAGNAME=		7961741
 
-USERS=			slskd
-GROUPS=			slskd
+USERS=		slskd
+GROUPS=		slskd
 
 DOTNET_ARCH=	${ARCH:S/amd64/x64/:S/aarch64/arm64/}
 DOTNET_OSREL=	${OSREL:R}

@@ -43,3 +43,4 @@ poudriere bulk -C -j 14_3 -p main -O overlay net-p2p/slskd
 Warning: you might not need LIB_DEPENDS on libicuuc.so
 Warning: you might not need LIB_DEPENDS on libsqlite3.so
 ```
+- Don't commit README.md to the ports tree patch :)
