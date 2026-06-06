@@ -1,11 +1,10 @@
-PORTNAME=		slskd
-DISTVERSION=	0.25.1
-DISTVERSIONSUFFIX=	+g${GH_TAGNAME}
+PORTNAME=		slskdN
+DISTVERSION=	2026052520
 CATEGORIES=		net-p2p
 
 MAINTAINER=		squared.pusher@gmail.com
-COMMENT=		Modern client-server application for the Soulseek file sharing network
-WWW=			https://github.com/slskd/slskd
+COMMENT=		Feature rich fork of slskd
+WWW=			https://github.com/snapetech/slskdN
 
 LICENSE=		AGPLv3
 LICENSE_FILE=	${WRKSRC}/LICENSE
@@ -15,21 +14,24 @@ LIB_DEPENDS=	libbrotlidec.so:archivers/brotli \
 			libgssapi_krb5.so:security/krb5 \
 			libinotify.so:devel/libinotify \
 			libunwind.so:devel/libunwind \
-			libicuuc.so:devel/icu
+			libicuuc.so:devel/icu \
+			libsodium.so:security/libsodium
 BUILD_DEPENDS=	dotnet>=9:lang/dotnet
 
 USES=			sqlite:3 ssl
 USE_RC_SUBR=	slskd
 
 EXTRACT_ONLY=	${DISTNAME}${EXTRACT_SUFX} \
-			slskd-${DISTVERSION}-linux-x64.zip
+			slskdn-main-linux-glibc-x64.zip
 
 SUB_FILES=		pkg-message
 
 USE_GITHUB=		yes
-GH_ACCOUNT=		slskd
-GH_PROJECT=		slskd
-GH_TAGNAME=		7961741
+GH_ACCOUNT=		snapetech
+GH_PROJECT=		slskdN
+GH_TAGNAME=		2026052520-slskdn.270
+# Parses 2026052520-slskdn.270 into 2026.05.25.270 to satisfy .NET UInt16 limits
+DOTNET_ASSEMBLY_VER=	${GH_TAGNAME:C/^([0-9]{4})([0-9]{2})([0-9]{2}).*\.([0-9]+)$/\1.\2.\3.\4/}
 
 USERS=		slskd
 GROUPS=		slskd
@@ -37,8 +39,8 @@ GROUPS=		slskd
 DOTNET_ARCH=	${ARCH:S/amd64/x64/:S/aarch64/arm64/}
 DOTNET_OSREL=	${OSREL:R}
 
-MASTER_SITES+=	https://github.com/slskd/slskd/releases/download/${DISTVERSION}/:webui
-DISTFILES+=		slskd-${DISTVERSION}-linux-x64.zip:webui
+MASTER_SITES+=	https://github.com/snapetech/slskdN/releases/download/${GH_TAGNAME}/:webui
+DISTFILES+=		slskdn-main-linux-glibc-x64.zip:webui
 
 .include "Makefile.nuget"
 
@@ -55,8 +57,17 @@ post-extract:
 .endfor
 
 post-patch:
+	@${RM} ${WRKSRC}/global.json
 	${REINPLACE_CMD} -e 's|<TargetFramework>net10.0</TargetFramework>|<TargetFramework>net9.0</TargetFramework>|' \
-		${WRKSRC}/src/slskd/slskd.csproj
+		${WRKSRC}/src/slskd/slskd.csproj \
+		${WRKSRC}/src/slskdN.VpnAgent/slskdN-vpn-agent.csproj \
+		${WRKSRC}/tools/slskd.BuildTasks/slskd.BuildTasks.csproj
+	${REINPLACE_CMD} -E -e 's|ApiExplorer" Version="10\.0\.[0-9]+"|ApiExplorer" Version="8.*"|g' \
+ 		${WRKSRC}/src/slskd/slskd.csproj
+	${REINPLACE_CMD} -E -e 's|Version="10\.0\.[0-9]+"|Version="9.*"|g' \
+ 		${WRKSRC}/src/slskd/slskd.csproj \
+		${WRKSRC}/tools/slskd.BuildTasks/slskd.BuildTasks.csproj \
+		${WRKSRC}/vendor/slskNet.Runtime/src/Soulseek.csproj
 
 do-build:
 	cd ${WRKSRC}/src/slskd && \
@@ -71,7 +82,7 @@ do-build:
 			-p:ReadyToRun=true \
 			-p:PublishSingleFile=true \
 			-p:IncludeNativeLibrariesForSelfExtract=true \
-			-p:Version=${DISTVERSION}${DISTVERSIONSUFFIX} \
+			-p:Version=${DOTNET_ASSEMBLY_VER} \
 			--self-contained \
 			--no-restore \
 			-o ${WRKDIR}/publish
@@ -83,7 +94,8 @@ do-install:
 	@${MKDIR} ${STAGEDIR}${PREFIX}/etc
 	${INSTALL_DATA} ${FILESDIR}/slskd.yml.sample \
 		${STAGEDIR}${PREFIX}/etc/slskd.yml.sample
-	${LN} -sf ../../lib/libsqlite3.so ${STAGEDIR}${DATADIR}/libe_sqlite3.so
+	${LN} -sf ${PREFIX}/lib/libsqlite3.so ${STAGEDIR}${DATADIR}/libe_sqlite3.so
+	${LN} -sf ${PREFIX}/lib/libsodium.so ${STAGEDIR}${DATADIR}/libsodium.so
 
 post-install:
 	@${ECHO_CMD} "@sample etc/slskd.yml.sample" > ${TMPPLIST}

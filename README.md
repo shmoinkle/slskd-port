@@ -1,9 +1,10 @@
-# slskd-port
+# slskdN-port
 
-This repository contains the FreeBSD port for [slskd](https://github.com/slskd/slskd).
+This repository contains the FreeBSD port for [slskdN](https://github.com/snapetech/slskdN).
 
 ## Port Overview
 - TargetFramework changed from "net10.0" to "net9.0"
+  - Related library packages also downgraded
 - Pulls the React WebUI from precompiled release to minimize build time/complexity.
 - Create symlink for `libsqlite3.so` so .NET runtime can use SQLite.
 - Customized `slskd.yml.sample`
@@ -19,12 +20,27 @@ This repository contains the FreeBSD port for [slskd](https://github.com/slskd/s
 
 ## Updating Port
 - Bump **DISTVERSION** and **GH_TAGNAME**
-- `make makesum` to pull dists
-- Update **Makefile.nuget** after a `make`
+- Update **Makefile.nuget**
 ```bash
-cat work/slskd-*/src/slskd/obj/project.assets.json | \
-	jq -r '.libraries | keys[] | select(contains("/")) | split("/") | "NUGET_DEPENDS+= \(.[0])=\(.[1])"'
+> Makefile.nuget
+make clean extract patch
+WORK=$(find `pwd`/work -maxdepth 1 -type d -name "slskdN*")
+cd "$WORK/src/slskd"
+dotnet restore slskd.csproj --runtime freebsd.14-x64
+cd "$WORK/src/slskdN.VpnAgent"
+dotnet restore slskdN-vpn-agent.csproj --runtime freebsd.14-x64
+cd "$WORK/tools/slskd.BuildTasks"
+dotnet restore slskd.BuildTasks.csproj --runtime freebsd.14-x64
+cd "$WORK/vendor/slskNet.Runtime/analyzers/Soulseek.CouncilAnalyzers"
+dotnet restore Soulseek.CouncilAnalyzers.csproj --runtime freebsd.14-x64
+cd "$WORK/vendor/slskNet.Runtime/src"
+dotnet restore Soulseek.csproj --runtime freebsd.14-x64
+find "$WORK" -type f -name project.assets.json -exec \
+  jq -r '.libraries | keys[] | select(contains("/")) | split("/") | "NUGET_DEPENDS+=\(.[0])=\(.[1])"' {} + | \
+  grep -vi "slsknet" | \
+  sort -u > "$WORK/../../Makefile.nuget"
 ```
+- `make makesum` to pull dists
 
 ## Building with poudriere
 - Setup the overlay (assuming `/home/dev` is the root)
