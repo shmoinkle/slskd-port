@@ -3,7 +3,8 @@
 This repository contains the FreeBSD port for [slskd](https://github.com/slskd/slskd).
 
 ## Port Overview
-- TargetFramework changed from "net10.0" to "net9.0"
+- Builds with .NET 10 (`lang/dotnet`) and uses the upstream `net10.0` target directly.
+- `ReadyToRun` is disabled to avoid `crossgen2` crashes on FreeBSD; the result is still a self-contained single-file binary.
 - Pulls the React WebUI from precompiled release to minimize build time/complexity.
 - Create symlink for `libsqlite3.so` so .NET runtime can use SQLite.
 - Customized `slskd.yml.sample`
@@ -19,15 +20,14 @@ This repository contains the FreeBSD port for [slskd](https://github.com/slskd/s
 
 ## Updating Port
 - Bump **DISTVERSION** and **GH_TAGNAME**
-- `make makesum` to pull dists
-- Rebuild **Makefile.nuget**
+- `make makesum` to pull dists and regenerate **distinfo**
+- Regenerate **Makefile.nuget** from `work/slskd-*/src/slskd/obj/project.assets.json` after a successful restore/build
 ```bash
 make extract patch
-cd work/slskd-*/src/slskd
-dotnet publish
-cat obj/project.assets.json | \
-  jq -r '.libraries | keys[] | select(contains("/")) | split("/") | "NUGET_DEPENDS+= \(.[0])=\(.[1])"' \
-  > ../../../../Makefile.nuget
+RID="freebsd.$(make -V DOTNET_OSREL)-$(make -V DOTNET_ARCH)"
+(cd work/slskd-*/src/slskd && dotnet restore slskd.csproj --runtime "$RID")
+jq -r '.libraries | keys[] | select(contains("/")) | split("/") | "NUGET_DEPENDS+= \(.[0])=\(.[1])"' \
+	work/slskd-*/src/slskd/obj/project.assets.json | sort -u > Makefile.nuget
 ```
 
 ## Building with poudriere
@@ -39,6 +39,36 @@ ln -s /home/dev/slskd-port /home/dev/ports/net-p2p/slskd
 poudriere ports -c -p overlay -m null -M /home/dev/ports
 poudriere testport -j 14_3 -p main -O overlay net-p2p/slskd
 poudriere bulk -C -j 14_3 -p main -O overlay net-p2p/slskd
+```
+
+## Local users/groups in poudriere
+The port declares `USERS=slskd` and `GROUPS=slskd`. To keep these entries out of
+the host's `passwd`/`group` databases, provide them only to the poudriere build
+environment.
+
+`/usr/local/etc/poudriere-UIDs`:
+```
+slskd:*:789:789::0:0:Soulseek Daemon:/var/db/slskd:/usr/sbin/nologin
+```
+
+`/usr/local/etc/poudriere-GIDs`:
+```
+slskd:*:789:
+```
+
+In the jail-specific make.conf (e.g. `/usr/local/etc/poudriere.d/<jail>-make.conf`):
+```
+UID_FILES= /etc/poudriere-UIDs /usr/ports/UIDs
+GID_FILES= /etc/poudriere-GIDs /usr/ports/GIDs
+```
+
+Copy the files into the build jail from an executable poudriere hook
+(`/usr/local/etc/poudriere.d/hooks/jail.sh`):
+```sh
+#!/bin/sh
+[ "$1" = start ] || exit 0
+install -m 0644 /usr/local/etc/poudriere-UIDs "${MASTERMNT}/etc/poudriere-UIDs"
+install -m 0644 /usr/local/etc/poudriere-GIDs "${MASTERMNT}/etc/poudriere-GIDs"
 ```
 
 ## Notes
