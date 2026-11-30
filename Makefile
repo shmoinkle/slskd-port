@@ -1,5 +1,5 @@
 PORTNAME=		slskd
-DISTVERSION=	0.25.1
+DISTVERSION=	0.26.0
 DISTVERSIONSUFFIX=	+g${GH_TAGNAME}
 CATEGORIES=		net-p2p
 
@@ -29,7 +29,7 @@ SUB_FILES=		pkg-message
 USE_GITHUB=		yes
 GH_ACCOUNT=		slskd
 GH_PROJECT=		slskd
-GH_TAGNAME=		7961741
+GH_TAGNAME=		e42a525
 
 USERS=			slskd
 GROUPS=			slskd
@@ -56,6 +56,14 @@ post-extract:
 
 post-patch:
 	${REINPLACE_CMD} -e 's|<TargetFramework>net10.0</TargetFramework>|<TargetFramework>net9.0</TargetFramework>|' \
+		${WRKSRC}/src/slskd/slskd.csproj
+	${REINPLACE_CMD} -E -e 's|ApiExplorer" Version="10\.0\.[0-9]+"|ApiExplorer" Version="8.*"|g' \
+		${WRKSRC}/src/slskd/slskd.csproj
+	${REINPLACE_CMD} -E -e 's|JwtBearer" Version="10\.0\.[0-9]+"|JwtBearer" Version="9.*"|g' \
+		${WRKSRC}/src/slskd/slskd.csproj
+	${REINPLACE_CMD} -E -e 's|EntityFrameworkCore" Version="10\.0\.[0-9]+"|EntityFrameworkCore" Version="9.*"|g' \
+		${WRKSRC}/src/slskd/slskd.csproj
+	${REINPLACE_CMD} -E -e 's|EntityFrameworkCore.Sqlite.Core" Version="10\.0\.[0-9]+"|EntityFrameworkCore.Sqlite.Core" Version="9.*"|g' \
 		${WRKSRC}/src/slskd/slskd.csproj
 
 do-build:
@@ -89,6 +97,6 @@ post-install:
 	@${ECHO_CMD} "@sample etc/slskd.yml.sample" > ${TMPPLIST}
 	@${ECHO_CMD} "${DATADIR_REL}/libe_sqlite3.so" >> ${TMPPLIST}
 	@cd ${STAGEDIR}${DATADIR} && ${FIND} . -type f | ${SED} 's|^.|${DATADIR_REL}|' | ${SORT} >> ${TMPPLIST}
-	@cd ${STAGEDIR}${DATADIR} && ${FIND} * -type d | ${SED} 's|^|@dir ${DATADIR_REL}/|' | ${SORT} >> ${TMPPLIST}
+	@cd ${STAGEDIR}${DATADIR} && ${FIND} . -type d | ${SED} 's|^|@dir ${DATADIR_REL}/|' | ${SORT} >> ${TMPPLIST}
 
 .include <bsd.port.mk>

@@ -20,10 +20,14 @@ This repository contains the FreeBSD port for [slskd](https://github.com/slskd/s
 ## Updating Port
 - Bump **DISTVERSION** and **GH_TAGNAME**
 - `make makesum` to pull dists
-- Update **Makefile.nuget** after a `make`
+- Rebuild **Makefile.nuget**
 ```bash
-cat work/slskd-*/src/slskd/obj/project.assets.json | \
-	jq -r '.libraries | keys[] | select(contains("/")) | split("/") | "NUGET_DEPENDS+= \(.[0])=\(.[1])"'
+make extract patch
+cd work/slskd-*/src/slskd
+dotnet publish
+cat obj/project.assets.json | \
+  jq -r '.libraries | keys[] | select(contains("/")) | split("/") | "NUGET_DEPENDS+= \(.[0])=\(.[1])"' \
+  > ../../../../Makefile.nuget
 ```
 
 ## Building with poudriere
